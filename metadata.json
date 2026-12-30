@@ -1,0 +1,6 @@
+{
+  "name": "vebex",
+  "description": "Qlobal sayt yaradıcı, QR kod, domen, xəritə və rəqəmsal xidmətlər platforması.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
