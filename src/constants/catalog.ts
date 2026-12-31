@@ -3,7 +3,10 @@ import type { DomainOption, FontOption, QrShapeDefinition, ServiceDefinition } f
 export const VEBEX_LOGO_URL = '/assets/aistudio/image_a236dab3__4__594a9b20.jpg';
 export const WHATSAPP_NUMBER_RAW = '994602003030';
 export const WHATSAPP_DISPLAY = '60-200-30-30';
-export const GUMROAD_PAYMENT_URL = 'https://vebex.gumroad.com/l/tktvgs';
+export const GUMROAD_WEBSITE_URL = 'https://vebex.gumroad.com/l/tktvgs';
+export const GUMROAD_QR_URL = 'https://vebex.gumroad.com/l/dzrjt';
+export const GUMROAD_PAYMENT_URL = GUMROAD_WEBSITE_URL;
+export const OWNER_EMAIL = 'kassapdoner2027@gmail.com';
 export const MAX_LOGO_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB
 
 export const SERVICES: ServiceDefinition[] = [

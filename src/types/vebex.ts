@@ -79,10 +79,11 @@ export interface OrderRecord {
   amount: number | null;
   amountLabel: string;
   actionType: 'payment' | 'whatsapp';
-  status: 'Ödəniş gözlənilir' | 'WhatsApp-a göndərildi';
+  status: 'Ödəniş gözlənilir' | 'Ödəniş təsdiqləndi' | 'WhatsApp-a göndərildi';
   createdAt: string;
   whatsappUrl: string;
   paymentUrl?: string;
+  licenseKey?: string;
   details: Record<string, string>;
 }
 

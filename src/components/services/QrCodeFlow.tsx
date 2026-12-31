@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Download } from 'lucide-react';
-import { QR_SHAPES } from '../../constants/catalog';
+import { Download, Lock } from 'lucide-react';
+import { GUMROAD_QR_URL, QR_SHAPES } from '../../constants/catalog';
 import type { OrderRecord, QrShapeId, UserAccount } from '../../types/vebex';
 import {
   formatAzPhone,
@@ -68,6 +68,7 @@ export function QrCodeFlow({ currentUser, onRequireAuth, onSaveOrder }: QrCodeFl
   const [fullName, setFullName] = useState(currentUser?.fullName ?? '');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState(currentUser?.email ?? '');
+  const [isPaid, setIsPaid] = useState(false);
 
   const qrCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -82,11 +83,13 @@ export function QrCodeFlow({ currentUser, onRequireAuth, onSaveOrder }: QrCodeFl
       color: isValidHex(qrColor) ? qrColor : '#111827',
       shape,
       logoDataUrl: withLogo ? logo?.dataUrl ?? null : null,
-      size: 320,
+      size: isPaid ? 640 : 320,
+      blurPreview: !isPaid,
     });
-  }, [siteUrl, qrColor, shape, withLogo, logo]);
+  }, [siteUrl, qrColor, shape, withLogo, logo, isPaid]);
 
-  const handleDownloadPreview = () => {
+  const handleDownloadQr = () => {
+    if (!isPaid) return;
     const canvas = qrCanvasRef.current;
     if (!canvas) return;
     const link = document.createElement('a');
@@ -309,11 +312,36 @@ export function QrCodeFlow({ currentUser, onRequireAuth, onSaveOrder }: QrCodeFl
           </div>
         </section>
 
-        {/* Live QR Preview */}
+        {/* Live QR Preview (blurred until license verified) */}
         <aside className="lg:col-span-5 lg:sticky lg:top-24 rounded-2xl border border-[#262C3D] bg-[#141720] p-6 text-center">
-          <span className="text-xs text-[#9BA3B8]">Canlı QR kod önizləməsi</span>
-          <div className="mx-auto mt-4 flex max-w-[300px] items-center justify-center rounded-2xl bg-white p-4 shadow-lg">
-            <canvas ref={qrCanvasRef} className="h-auto w-full max-w-[268px]" />
+          <span className="text-xs text-[#9BA3B8]">
+            {isPaid ? 'Hazır QR kod (ödəniş təsdiqləndi)' : 'Önizləmə (ödənişdən sonra açılacaq)'}
+          </span>
+          <div
+            onContextMenu={(e) => {
+              if (!isPaid) e.preventDefault();
+            }}
+            className="relative mx-auto mt-4 flex max-w-[300px] items-center justify-center overflow-hidden rounded-2xl bg-white p-4 shadow-lg select-none"
+          >
+            <canvas
+              ref={qrCanvasRef}
+              className={`h-auto w-full max-w-[268px] transition-all duration-300 ${
+                isPaid ? '' : 'blur-[3px] pointer-events-none select-none'
+              }`}
+            />
+            {!isPaid && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#0E1016]/55 px-4 text-center backdrop-blur-[2px]">
+                <div className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-[#0E1016]/85 text-[#22D3EE]">
+                  <Lock className="h-5 w-5" />
+                </div>
+                <p className="mt-3 text-sm font-semibold text-white">
+                  Önizləmə bulanıqdır
+                </p>
+                <p className="mt-1 text-xs text-[#D6DCEB]">
+                  Ödənişi təsdiqlədikdən sonra QR kod aydın açılacaq və yükləyə biləcəksiniz.
+                </p>
+              </div>
+            )}
           </div>
           <p className="mt-4 truncate font-mono text-xs text-[#9BA3B8]">
             {siteUrl.trim() || 'https://vebex.az'}
@@ -323,11 +351,16 @@ export function QrCodeFlow({ currentUser, onRequireAuth, onSaveOrder }: QrCodeFl
           </p>
           <button
             type="button"
-            onClick={handleDownloadPreview}
-            className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#2A3142] bg-[#0E1016] px-4 py-2 text-xs font-medium text-[#D6DCEB] hover:border-[#22D3EE]/60 hover:text-white transition-colors"
+            disabled={!isPaid}
+            onClick={handleDownloadQr}
+            className={`mt-4 inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold transition-colors ${
+              isPaid
+                ? 'vebex-primary-btn cursor-pointer'
+                : 'cursor-not-allowed border border-[#2A3142] bg-[#0E1016] text-[#6B7489]'
+            }`}
           >
-            <Download className="h-3.5 w-3.5" />
-            Önizləməni PNG yüklə
+            {isPaid ? <Download className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+            {isPaid ? 'QR kodu PNG yüklə' : 'Ödənişdən sonra yüklə'}
           </button>
         </aside>
       </div>
@@ -336,10 +369,23 @@ export function QrCodeFlow({ currentUser, onRequireAuth, onSaveOrder }: QrCodeFl
         orderCode={orderCode}
         priceLabel={`${price} AZN`}
         whatsappMessage={whatsappMessage}
+        gumroadUrl={GUMROAD_QR_URL}
+        licenseServiceType="qr-generator"
+        orderSummary={`${siteUrl} · ${shapeObj.label} · ${withLogo ? 'Loqolu' : 'Loqosuz'}`}
+        orderDetails={{
+          'Sayt / Link': siteUrl,
+          Rəng: qrColor,
+          Forma: shapeObj.label,
+          Loqolu: withLogo ? 'Bəli' : 'Xeyr',
+          'Ad Soyad': fullName,
+          'Əlaqə nömrəsi': phone,
+          Gmail: email,
+        }}
         validationError={validationError}
         isLoggedIn={Boolean(currentUser)}
         onRequireAuth={onRequireAuth}
-        onRecordOrder={(actionType, whatsappUrl) => {
+        onPaymentVerified={() => setIsPaid(true)}
+        onRecordOrder={(actionType, whatsappUrl, extra) => {
           onSaveOrder({
             id: `ord_${Date.now()}`,
             orderCode,
@@ -350,9 +396,13 @@ export function QrCodeFlow({ currentUser, onRequireAuth, onSaveOrder }: QrCodeFl
             amount: price,
             amountLabel: `${price} AZN`,
             actionType,
-            status: actionType === 'payment' ? 'Ödəniş gözlənilir' : 'WhatsApp-a göndərildi',
+            status:
+              extra?.status ??
+              (actionType === 'payment' ? 'Ödəniş gözlənilir' : 'WhatsApp-a göndərildi'),
             createdAt: new Date().toISOString(),
             whatsappUrl,
+            paymentUrl: extra?.paymentUrl ?? GUMROAD_QR_URL,
+            licenseKey: extra?.licenseKey,
             details: {
               'Sayt / Link': siteUrl,
               Rəng: qrColor,

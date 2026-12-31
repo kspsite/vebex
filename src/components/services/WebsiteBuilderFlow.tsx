@@ -3,6 +3,7 @@ import { ArrowRight, Check } from 'lucide-react';
 import {
   BUSINESS_FONTS,
   DEFAULT_COLOR_PALETTE_STARTERS,
+  GUMROAD_WEBSITE_URL,
   WEBSITE_TYPES,
 } from '../../constants/catalog';
 import type { OrderRecord, UserAccount } from '../../types/vebex';
@@ -392,10 +393,25 @@ export function WebsiteBuilderFlow({
         orderCode={orderCode}
         priceLabel="10 AZN"
         whatsappMessage={whatsappMessage}
+        gumroadUrl={GUMROAD_WEBSITE_URL}
+        licenseServiceType="website-builder"
+        orderSummary={`${resolvedType} · ${siteName} · ${businessName}`}
+        orderDetails={{
+          'Sayt növü': resolvedType,
+          'Sayt adı': siteName,
+          'İşlətmə adı': businessName,
+          'Yazı tipi': selectedFont,
+          'Əsas rənglər': selectedColors.join(', '),
+          Loqo: logo?.name ?? '-',
+          'Ad Soyad': fullName,
+          'Əlaqə nömrəsi': phone,
+          Gmail: email,
+          WhatsApp: whatsapp,
+        }}
         validationError={validationError}
         isLoggedIn={Boolean(currentUser)}
         onRequireAuth={onRequireAuth}
-        onRecordOrder={(actionType, whatsappUrl) => {
+        onRecordOrder={(actionType, whatsappUrl, extra) => {
           onSaveOrder({
             id: `ord_${Date.now()}`,
             orderCode,
@@ -406,9 +422,13 @@ export function WebsiteBuilderFlow({
             amount: 10,
             amountLabel: '10 AZN',
             actionType,
-            status: actionType === 'payment' ? 'Ödəniş gözlənilir' : 'WhatsApp-a göndərildi',
+            status:
+              extra?.status ??
+              (actionType === 'payment' ? 'Ödəniş gözlənilir' : 'WhatsApp-a göndərildi'),
             createdAt: new Date().toISOString(),
             whatsappUrl,
+            paymentUrl: extra?.paymentUrl ?? GUMROAD_WEBSITE_URL,
+            licenseKey: extra?.licenseKey,
             details: {
               'Sayt növü': resolvedType,
               'Sayt adı': siteName,

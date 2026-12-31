@@ -366,6 +366,7 @@ export async function renderQrToCanvas(
     shape: QrShapeId;
     logoDataUrl?: string | null;
     size?: number;
+    blurPreview?: boolean;
   }
 ): Promise<void> {
   const size = params.size ?? 320;
@@ -374,6 +375,12 @@ export async function renderQrToCanvas(
 
   canvas.width = size;
   canvas.height = size;
+
+  const targetCanvas = params.blurPreview ? document.createElement('canvas') : canvas;
+  targetCanvas.width = size;
+  targetCanvas.height = size;
+  const drawCtx = params.blurPreview ? targetCanvas.getContext('2d') : ctx;
+  if (!drawCtx) return;
 
   const content = params.text.trim() || 'https://vebex.az';
   const qr = QRCode.create(content, {
@@ -390,15 +397,15 @@ export async function renderQrToCanvas(
   const drawArea = size - margin * 2;
   const cell = drawArea / count;
 
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(0, 0, size, size);
+  drawCtx.fillStyle = '#FFFFFF';
+  drawCtx.fillRect(0, 0, size, size);
 
   // Center logo clear zone
   const logoZoneRatio = params.logoDataUrl ? 0.24 : 0;
   const logoStart = Math.floor(count * (0.5 - logoZoneRatio / 2));
   const logoEnd = Math.ceil(count * (0.5 + logoZoneRatio / 2));
 
-  ctx.fillStyle = params.color;
+  drawCtx.fillStyle = params.color;
   for (let r = 0; r < count; r += 1) {
     for (let c = 0; c < count; c += 1) {
       if (!matrix[r][c]) continue;
@@ -406,14 +413,14 @@ export async function renderQrToCanvas(
       if (params.logoDataUrl && r >= logoStart && r < logoEnd && c >= logoStart && c < logoEnd) {
         continue;
       }
-      drawModule(ctx, params.shape, matrix, r, c, margin + c * cell, margin + r * cell, cell);
+      drawModule(drawCtx, params.shape, matrix, r, c, margin + c * cell, margin + r * cell, cell);
     }
   }
 
   // Draw crisp finder eyes
-  drawFinderPattern(ctx, margin, margin, cell, params.color, params.shape);
-  drawFinderPattern(ctx, margin + (count - 7) * cell, margin, cell, params.color, params.shape);
-  drawFinderPattern(ctx, margin, margin + (count - 7) * cell, cell, params.color, params.shape);
+  drawFinderPattern(drawCtx, margin, margin, cell, params.color, params.shape);
+  drawFinderPattern(drawCtx, margin + (count - 7) * cell, margin, cell, params.color, params.shape);
+  drawFinderPattern(drawCtx, margin, margin + (count - 7) * cell, cell, params.color, params.shape);
 
   // Optional center logo
   if (params.logoDataUrl) {
@@ -425,19 +432,41 @@ export async function renderQrToCanvas(
         const pad = boxSize * 0.1;
         const bx = (size - boxSize) / 2;
         const by = (size - boxSize) / 2;
-        ctx.fillStyle = '#FFFFFF';
-        drawRoundedRectPath(ctx, bx - pad, by - pad, boxSize + pad * 2, boxSize + pad * 2, 12, 12, 12, 12);
-        ctx.fill();
-        ctx.save();
-        drawRoundedRectPath(ctx, bx, by, boxSize, boxSize, 8, 8, 8, 8);
-        ctx.clip();
-        ctx.drawImage(img, bx, by, boxSize, boxSize);
-        ctx.restore();
+        drawCtx.fillStyle = '#FFFFFF';
+        drawRoundedRectPath(drawCtx, bx - pad, by - pad, boxSize + pad * 2, boxSize + pad * 2, 12, 12, 12, 12);
+        drawCtx.fill();
+        drawCtx.save();
+        drawRoundedRectPath(drawCtx, bx, by, boxSize, boxSize, 8, 8, 8, 8);
+        drawCtx.clip();
+        drawCtx.drawImage(img, bx, by, boxSize, boxSize);
+        drawCtx.restore();
         resolve();
       };
       img.onerror = () => resolve();
       img.src = params.logoDataUrl as string;
     });
+  }
+
+  // Blur the canvas pixels directly when unpaid so screenshots or saves cannot be scanned
+  if (params.blurPreview) {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, size, size);
+    ctx.save();
+    ctx.filter = 'blur(9px)';
+    ctx.drawImage(targetCanvas, 0, 0);
+    ctx.restore();
+
+    // Subtle protective diagonal grid across the blurred preview
+    ctx.save();
+    ctx.strokeStyle = 'rgba(14, 16, 22, 0.12)';
+    ctx.lineWidth = 2;
+    for (let i = -size; i < size * 2; i += 28) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i + size, size);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 }
 

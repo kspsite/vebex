@@ -335,7 +335,13 @@ export function AuthProfileModal({
                             <span className="block font-mono text-sm font-semibold text-white tabular-nums">
                               {order.amountLabel}
                             </span>
-                            <span className="block mt-0.5 text-xs text-[#A78BFA]">
+                            <span
+                              className={`block mt-0.5 text-xs ${
+                                order.status === 'Ödəniş təsdiqləndi'
+                                  ? 'text-emerald-400 font-medium'
+                                  : 'text-[#A78BFA]'
+                              }`}
+                            >
                               {order.status}
                             </span>
                           </div>
